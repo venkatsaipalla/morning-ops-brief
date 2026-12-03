@@ -7,6 +7,7 @@ const range = (first, last) => date(first) + ' – ' + date(last);
 const rate = value => value === null ? 'Unavailable' : percent.format(value);
 const change = value => (value > 0 ? '+' : '') + (value * 100).toFixed(2) + ' pp';
 const filter = byId('service');
+const reset = byId('reset');
 
 function showSignal({ signal, dates }) {
   if (!signal) {
@@ -34,6 +35,7 @@ function showSignal({ signal, dates }) {
 function render(data) {
   const selected = data.services.find(row => row.service === filter.value);
   const metrics = selected ?? data.totals;
+  reset.hidden = !selected;
   byId('requests').textContent = number.format(metrics.requests);
   byId('errors').textContent = number.format(metrics.errors);
   byId('rate').textContent = rate(metrics.rate);
@@ -51,9 +53,22 @@ function render(data) {
     ];
     values.forEach((value, index) => {
       const cell = tr.insertCell();
-      cell.textContent = value;
-      if (index === 3 && row.change?.delta > 0.00005) cell.className = 'increase';
-      if (index === 4 && row.days < data.dates.expectedDays) cell.className = 'incomplete';
+      let tone;
+      if (index === 3) {
+        if (!row.change) tone = 'caution';
+        else if (row.change.delta >= 0.00005) tone = 'increase';
+        else if (row.change.delta <= -0.00005) tone = 'decrease';
+        else tone = 'neutral';
+      }
+      if (index === 4 && row.days < data.dates.expectedDays) tone = 'caution';
+      if (tone) {
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + tone;
+        badge.textContent = value;
+        cell.append(badge);
+      } else {
+        cell.textContent = value;
+      }
     });
     return tr;
   }));
@@ -69,6 +84,11 @@ async function loadDashboard() {
     for (const row of data.services) filter.add(new Option(row.service, row.service));
     showSignal(data);
     filter.addEventListener('change', () => render(data));
+    reset.addEventListener('click', () => {
+      filter.value = '';
+      render(data);
+      filter.focus();
+    });
     render(data);
     const gaps = data.services.filter(row => row.days < dates.expectedDays).map(row => row.service);
     const notes = [

@@ -8,10 +8,13 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span> Morning Brief</a>
+    <span class="topbar-label">Service operations</span>
+  </div></header>
   <main>
     <header class="masthead">
       <div>
-        <p class="eyebrow"><span class="mark" aria-hidden="true">◈</span> SERVICE OPERATIONS</p>
         <h1>Morning Brief</h1>
       </div>
       <p id="period" class="period"></p>
@@ -20,7 +23,7 @@
     <div id="dashboard" hidden>
       <section class="signal" aria-labelledby="signal-title">
         <div>
-          <p class="eyebrow">WEEKLY CHANGE</p>
+          <p class="eyebrow">Weekly error rate</p>
           <h2 id="signal-title"></h2>
           <p id="signal-detail"></p>
           <button id="inspect" type="button" hidden></button>
@@ -39,6 +42,7 @@
           <div class="filter">
             <label for="service">Service</label>
             <select id="service"><option value="">All services</option></select>
+            <button id="reset" type="button" hidden>Clear filter</button>
           </div>
         </div>
         <dl class="metrics" aria-live="polite">
