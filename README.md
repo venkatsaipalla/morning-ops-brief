@@ -1,0 +1,28 @@
+# Morning Brief
+
+A small operations dashboard for the October 1–30, 2026 service usage snapshot. The first screen highlights the service with the largest increase in error rate across the latest two weeks. Select that service to inspect its traffic and failures.
+
+## Run it
+
+With Node.js 22 or newer, run:
+
+```sh
+node server.js
+```
+
+Open [the dashboard](http://127.0.0.1:3000). The [JSON endpoint](http://127.0.0.1:3000/api/usage) returns the same summary, coverage, and comparison used by the page. There are no packages to install.
+
+## Data decisions
+
+- Removed one duplicate for payments-api on October 12.
+- Normalized service names to lowercase. Two rows then shared the payments-api key for October 19 but disagreed on the measurements. Excluded both and reported incomplete coverage for payments-api and web-gateway. The source file is preserved.
+- The page uses requests and errors. Two missing latency values and one negative cost are preserved in the source but do not enter these metrics.
+- Error rate is the sum of errors divided by the sum of requests. The weekly callout compares October 17–23 with October 24–30. It requires seven recorded days in each week and ranks positive changes in percentage points. The month totals use available rows, so incomplete coverage can understate traffic and failure counts.
+
+## Checks
+
+Run `node --test` to verify duplicate and conflict handling, the search callout, and request-weighted error rates.
+
+## What I would change
+
+Show the change in failed request counts alongside the change in error rate. That would help the lead judge the impact of a rise on services with very different traffic volumes.

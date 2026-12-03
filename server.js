@@ -1,0 +1,31 @@
+const http = require('node:http');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { buildDashboard } = require('./usage');
+
+const dashboard = buildDashboard(require('./service-usage.json'));
+const routes = new Map([
+  ['/', ['text/html', readFileSync(join(__dirname, 'public/index.html'))]],
+  ['/styles.css', ['text/css', readFileSync(join(__dirname, 'public/styles.css'))]],
+  ['/app.js', ['text/javascript', readFileSync(join(__dirname, 'public/app.js'))]],
+  ['/api/usage', ['application/json', JSON.stringify(dashboard)]],
+]);
+
+const server = http.createServer((request, response) => {
+  const route = routes.get(request.url.split('?')[0]);
+  if (!route) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+    return;
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+  response.writeHead(200, { 'Content-Type': route[0] + '; charset=utf-8' });
+  response.end(request.method === 'HEAD' ? undefined : route[1]);
+});
+
+const port = Number(process.env.PORT || 3000);
+server.listen(port, '127.0.0.1', () => {
+  console.log('Morning Brief at http://127.0.0.1:' + server.address().port);
+});
