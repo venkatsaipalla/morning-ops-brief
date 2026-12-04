@@ -45,7 +45,16 @@ function dailyCards(end, ids) {
     byId(key).textContent = !rows.length ? '—' : key === 'rate' ? rate(current.rate) : number.format(current[key]);
     const note = byId(key + '-change');
     note.className = '';
-    if (!ids.length || rows.length !== ids.length || previousRows.length !== ids.length || current[key] === null || previous[key] === null) {
+    delete note.dataset.direction;
+    const card = note.parentElement;
+    const comparable = ids.length > 0 && rows.length === ids.length && previousRows.length === ids.length && current[key] !== null && previous[key] !== null;
+    card.classList.toggle('is-comparable', comparable);
+    if (comparable) {
+      const peak = Math.max(current[key], previous[key]);
+      card.style.setProperty('--before', peak ? previous[key] / peak : 0);
+      card.style.setProperty('--after', peak ? current[key] / peak : 0);
+    }
+    if (!comparable) {
       note.textContent = 'Comparison unavailable';
       continue;
     }
@@ -54,6 +63,7 @@ function dailyCards(end, ids) {
     const neutral = key === 'requests' || key === 'success' || !delta;
     note.textContent = (key === 'rate' ? change(delta) : signed(delta)) + (neutral ? ' vs prior day' : favorable ? ' · improved' : ' · worsened');
     note.className = neutral ? '' : favorable ? 'good' : 'warn';
+    note.dataset.direction = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat';
   }
 }
 function signal(rows, end) {
@@ -116,6 +126,7 @@ function render() {
   if (start < 0 || end < start) return;
   const days = data.daily.slice(start, end + 1);
   const service = byId('service').value;
+  byId('table-service').value = service;
   const query = byId('service-search').value.trim().toLowerCase();
   const direction = byId('direction').value;
   const rows = data.services.flatMap(({service:id}) => {
@@ -130,7 +141,7 @@ function render() {
   const previous = start >= days.length ? data.daily.slice(start-days.length, start) : [];
   byId('period').textContent = periodText(days) + ', ' + days[0].date.slice(0,4);
   byId('trend-context').textContent = byId('period').textContent + ' · ' + (service ? names[service] : ids.length + ' services');
-  byId('reset').hidden = !service && !direction && !query && byId('window').value === '30';
+  byId('reset').disabled = !service && !direction && !query && byId('window').value === '30';
   dailyCards(end, ids);
   signal(rows, end);
   drawTrend(days, previous, ids);
@@ -151,7 +162,14 @@ async function loadDashboard() {
     const response = await fetch('/api/usage');
     if (!response.ok) throw Error('Usage unavailable');
     data = await response.json();
-    for (const id of Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b]))) byId('service').add(new Option(names[id], id));
+    for (const id of Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b]))) {
+      for (const control of ['service','table-service']) byId(control).add(new Option(names[id], id));
+    }
+    byId('table-service').onchange = () => {
+      byId('service').value = byId('table-service').value;
+      byId('service-search').value = '';
+      render();
+    };
     for (const id of ['from','through']) {
       const input = byId(id);
       input.min = data.dates.firstDate;
@@ -190,6 +208,6 @@ async function loadDashboard() {
 }
 loadDashboard();
 window.addEventListener('load', () => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+  if (navigator.connection?.saveData) return;
   import('/scene.js').catch(() => {});
 }, { once:true });

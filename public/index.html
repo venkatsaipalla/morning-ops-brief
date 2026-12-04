@@ -9,37 +9,46 @@
   <script src="/brief.js" defer></script><script src="/app.js" defer></script>
 </head>
 <body>
+<div id="coast" aria-hidden="true"><img src="/sunrise.jpg" alt="" fetchpriority="high" id="poster"><canvas id="motion" hidden></canvas></div>
+  <button type="button" id="scene-toggle" hidden aria-controls="coast">Pause motion</button>
 <header id="opening">
-  <div id="coast" aria-hidden="true"><img src="/sunrise.jpg" alt="" fetchpriority="high" id="poster"><canvas id="motion" hidden></canvas></div>
   <nav class="wrap"><a class="brand" href="#opening"><span class="sun-mark" aria-hidden="true">☀</span> Morning Brief</a><div><a href="#trends">Trends</a><a href="#table-section">Services</a><a href="#chat-title">Ask a question</a></div></nav>
   <div class="wrap opening-content">
     <p class="date" id="today"></p>
     <h1>Morning Brief<span>.</span></h1>
-    <p class="intro">Your service operations at a glance.</p>
     <div class="metric-title"><span>Daily snapshot</span><span id="daily-date"></span></div>
     <dl class="metrics" aria-live="polite">
-      <div><dt>Requests</dt><dd id="requests">—</dd><small id="requests-change"></small></div>
-      <div><dt>Successful requests</dt><dd id="success">—</dd><small id="success-change"></small></div>
-      <div><dt>Failed requests</dt><dd id="errors">—</dd><small id="errors-change"></small></div>
-      <div><dt>Failure rate</dt><dd id="rate">—</dd><small id="rate-change"></small></div>
+      <div class="metric metric--requests"><dt>Requests</dt><dd id="requests">—</dd><small id="requests-change"></small><span class="metric-mark" aria-hidden="true"><i></i><i></i></span></div>
+      <div class="metric metric--success"><dt>Successful requests</dt><dd id="success">—</dd><small id="success-change"></small><span class="metric-mark" aria-hidden="true"><i></i><i></i></span></div>
+      <div class="metric metric--errors"><dt>Failed requests</dt><dd id="errors">—</dd><small id="errors-change"></small><span class="metric-mark" aria-hidden="true"><i></i><i></i></span></div>
+      <div class="metric metric--rate"><dt>Failure rate</dt><dd id="rate">—</dd><small id="rate-change"></small><span class="metric-mark" aria-hidden="true"><i></i><i></i></span></div>
     </dl>
   </div>
 </header>
 <main class="wrap">
   <p id="status" role="status">Loading service usage…</p>
   <div id="dashboard" hidden>
-    <section class="signal">
-      <div><p class="eyebrow"><span class="attention-dot"></span>Needs attention</p><h2 id="signal-title"></h2><p id="signal-detail"></p></div>
-      <div id="comparison" hidden><div><small id="prior-date"></small><strong id="prior-rate"></strong></div><span aria-hidden="true">→</span><div><small id="recent-date"></small><strong id="recent-rate"></strong></div></div>
-      <button id="inspect" hidden></button>
-    </section>
+      <section class="chat" aria-labelledby="chat-title">
+        <div class="chat-heading"><h2 id="chat-title">Ask Morning Brief</h2><p>Explore the October service data.</p></div>
+        <div id="chat-log" role="log" aria-label="Conversation"></div>
+        <form id="chat-form">
+          <label class="sr-only" for="chat-question">Your question</label>
+          <div class="chat-entry"><input id="chat-question" required maxlength="600" placeholder="Which service had the most failures last week?"><button type="button" id="mic" class="voice-icon" aria-label="Record question" title="Record question"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3"/></svg><span>Dictate</span></button><button type="submit">Ask</button></div>
+          <p id="voice-status" role="status"></p>
+        </form>
+      </section>
     <div class="filters" aria-label="Dashboard filters">
       <label>Reporting period<select id="window"><option value="1">Latest day</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="custom">Custom dates</option></select></label>
       <div id="custom" hidden><label>From<input type="date" id="from"></label><label>Through<input type="date" id="through"></label></div>
       <label>Service<select id="service"><option value="">All services</option></select></label>
       <label>Weekly direction<select id="direction"><option value="">All directions</option><option value="up">Failure rate rising</option><option value="down">Failure rate falling</option><option value="gap">Incomplete comparison</option></select></label>
-      <button id="reset" hidden>Reset filters</button>
+      <button id="reset" disabled>Reset filters</button>
     </div>
+    <section class="signal">
+      <div><p class="eyebrow"><span class="attention-dot"></span>Needs attention</p><h2 id="signal-title"></h2><p id="signal-detail"></p></div>
+      <div id="comparison" hidden><div><small id="prior-date"></small><strong id="prior-rate"></strong></div><span aria-hidden="true">→</span><div><small id="recent-date"></small><strong id="recent-rate"></strong></div></div>
+      <button id="inspect" hidden></button>
+    </section>
     <section class="trend panel" id="trends">
       <div class="section-head"><div><p class="eyebrow" id="trend-context"></p><h2>Service trends</h2></div>
         <div class="switch" aria-label="Chart measure"><button data-metric="rate" aria-pressed="true">Failure rate</button><button data-metric="requests" aria-pressed="false">Volume</button></div></div>
@@ -48,22 +57,14 @@
     </section>
     <section class="panel" id="table-section">
       <div class="section-head"><div><p class="eyebrow" id="period"></p><h2>Service data</h2></div>
-      <input id="service-search" type="search" aria-label="Find a service" placeholder="Find a service…" autocomplete="off"></div>
+      <div class="table-tools"><input id="service-search" type="search" aria-label="Find a service" placeholder="Find a service…" autocomplete="off"><select id="table-service" aria-label="Browse services"><option value="">All services</option></select></div></div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Service usage table"><table>
       <caption class="sr-only">Recorded service usage. Select a column to sort.</caption><thead><tr>
 <th scope="col"><button data-sort="service">Service</button></th><th scope="col"><button data-sort="requests">Requests</button></th><th scope="col"><button data-sort="errors">Failed</button></th><th scope="col"><button data-sort="rate">Failure rate</button></th><th scope="col"><button data-sort="delta">Weekly change</button></th><th scope="col"><button data-sort="days">Days recorded</button></th>
       </tr></thead><tbody id="services"></tbody></table></div>
       <p id="data-note" class="data-note"></p>
     </section>
-      <section class="chat" aria-labelledby="chat-title">
-        <h2 id="chat-title">Ask Morning Brief</h2>
-        <p>Ask about requests, failures, or missing days in the October snapshot.</p>
-        <div id="chat-log" role="log" aria-label="Conversation"></div>
-        <form id="chat-form">
-          <label for="chat-question">Your question</label>
-          <div class="chat-entry"><input id="chat-question" required maxlength="600" placeholder="Which service had the most failures last week?"><button type="submit">Ask</button></div>
-        </form>
-      </section>
+
 
   </div>
 </main>

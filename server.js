@@ -1,6 +1,10 @@
 const http = require('node:http');
-const { readFileSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
+const envPath = join(__dirname, '.env');
+if (existsSync(envPath)) process.loadEnvFile(envPath);
+
+const voice = require('./voice');
 const { chat } = require('./chat');
 const { buildDashboard } = require('./usage');
 
@@ -16,17 +20,24 @@ const routes = new Map([
 ]);
 
 const server = http.createServer(async (request, response) => {
-  if (request.url.split('?')[0] === '/api/chat' && request.method === 'POST') {
-    let body = '';
+  const path = request.url.split('?')[0];
+  const mode = path === '/api/speak' ? 'speak' : path === '/api/listen' ? 'listen' : null;
+  if (request.method === 'POST' && (mode || path === '/api/chat')) {
+    const chunks = [];
+    let size = 0;
     for await (const chunk of request) {
-      body += chunk;
-      if (body.length > 10000) {
+      size += chunk.length;
+      if (size > (mode === 'listen' ? 2_000_000 : 10000)) {
         response.writeHead(413).end();
         return;
       }
+      chunks.push(chunk);
     }
-    const result = await chat(new Request('http://localhost/api/chat', { method: 'POST', body }));
-    response.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text());
+    const input = new Request('http://localhost' + path, {
+      method: 'POST', body: Buffer.concat(chunks), headers: request.headers,
+    });
+    const result = mode ? await voice(input, mode) : await chat(input);
+    response.writeHead(result.status, Object.fromEntries(result.headers)).end(Buffer.from(await result.arrayBuffer()));
     return;
   }
   const route = routes.get(request.url.split('?')[0]);

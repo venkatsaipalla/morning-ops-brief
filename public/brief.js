@@ -1,25 +1,155 @@
 const chatForm = document.getElementById('chat-form');
 const chatLog = document.getElementById('chat-log');
 const chatHistory = [];
+const voiceStatus = document.getElementById('voice-status');
+let playing;
+const mic = document.getElementById('mic');
+mic.onclick = async () => {
+  mic.disabled = true;
+  voiceStatus.textContent = '';
+  let stream, audio, timer;
+  function release() {
+    clearInterval(timer);
+    stream?.getTracks().forEach(track => track.stop());
+    if (audio && audio.state !== 'closed') void audio.close().catch(() => {});
+    mic.setAttribute('aria-pressed', 'false');
+  }
+  try {
+    audio = new AudioContext();
+    const ready = audio.resume();
+    ready.catch(() => {});
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await ready;
+    const meter = audio.createAnalyser();
+    const mute = audio.createGain();
+    mute.gain.value = 0;
+    audio.createMediaStreamSource(stream).connect(meter).connect(mute).connect(audio.destination);
+    const samples = new Float32Array(meter.fftSize);
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    let lastVoice = null;
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    recorder.onerror = () => {
+      release();
+      mic.disabled = false;
+      voiceStatus.textContent = 'The recording was interrupted.';
+    };
+    recorder.onstop = async () => {
+      release();
+      try {
+        if (lastVoice === null) throw Error('No speech detected.');
+        voiceStatus.textContent = 'Transcribing…';
+        const response = await fetch('/api/listen', {
+          method: 'POST', body: new Blob(chunks, { type: recorder.mimeType }),
+        });
+        const { transcript, error } = await response.json();
+        if (!response.ok || !transcript) throw Error(error || 'No speech detected.');
+        const input = document.getElementById('chat-question');
+        input.value = transcript.slice(0, input.maxLength);
+        input.focus();
+        voiceStatus.textContent = '';
+      } catch (error) {
+        voiceStatus.textContent = error.message;
+      } finally {
+        mic.disabled = false;
+      }
+    };
+    recorder.start();
+    const start = performance.now();
+    let consecutive = 0;
+    timer = setInterval(() => {
+      const now = performance.now();
+      meter.getFloatTimeDomainData(samples);
+      const power = samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length;
+      consecutive = power > .000225 ? consecutive + 1 : 0;
+      if (consecutive >= 2) lastVoice = now;
+      const finished = lastVoice === null ? now - start >= 8000 : now - lastVoice >= 1200;
+      if (finished || now - start >= 20000) {
+        clearInterval(timer);
+        if (recorder.state === 'recording') recorder.stop();
+      }
+    }, 50);
+    mic.setAttribute('aria-pressed', 'true');
+    voiceStatus.textContent = 'Listening…';
+  } catch {
+    release();
+    mic.disabled = false;
+    voiceStatus.textContent = 'Microphone unavailable.';
+  }
+};
 
-function addMessage(role, text, readAloud = false) {
+function addMessage(role, text, readAloud = false, evidence = []) {
   const message = document.createElement('div');
   message.className = 'chat-message ' + role;
   const line = document.createElement('p');
   line.textContent = text;
   message.append(line);
-  if (readAloud && 'speechSynthesis' in window) {
+  if (readAloud) {
+    const source = document.createElement('a');
+    source.href = '/api/usage';
+    source.textContent = '[1] October 2026 service data';
+    if (evidence.length) {
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = 'View supporting data [1]';
+      details.append(summary);
+      for (const group of evidence) {
+        const wrap = document.createElement('div');
+        const table = document.createElement('table');
+        table.createCaption().textContent = group.period;
+        const headings = table.createTHead().insertRow();
+        for (const label of ['Service', 'Requests', 'Failures', 'Failure rate', 'Days']) {
+          const heading = document.createElement('th');
+          heading.scope = 'col';
+          heading.textContent = label;
+          headings.append(heading);
+        }
+        for (const row of group.rows) {
+          const entry = table.insertRow();
+          for (const value of [row.name, row.days ? number.format(row.requests) : '—', row.days ? number.format(row.errors) : '—', rate(row.rate), row.days + '/' + group.expectedDays]) entry.insertCell().textContent = value;
+        }
+        wrap.append(table);
+        details.append(wrap);
+      }
+      details.append(source);
+      message.append(details);
+    } else {
+      message.append(source);
+    }
     const read = document.createElement('button');
     read.type = 'button';
-    read.textContent = 'Read aloud';
-    read.onclick = () => {
-      if (speechSynthesis.speaking) {
-        speechSynthesis.cancel();
-        return;
+    read.className = 'voice-icon';
+    read.setAttribute('aria-label', 'Read answer aloud');
+    read.title = 'Read answer aloud';
+    read.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>';
+    read.onclick = async () => {
+      if (playing?.button === read) { playing.stop(); return; }
+      playing?.stop();
+      read.disabled = true;
+      try {
+        const response = await fetch('/api/speak', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        if (!response.ok) throw Error((await response.json()).error);
+        const url = URL.createObjectURL(await response.blob());
+        const audio = new Audio(url);
+        playing?.stop();
+        const stop = () => {
+          audio.pause();
+          URL.revokeObjectURL(url);
+          read.setAttribute('aria-pressed', 'false');
+          playing = null;
+        };
+        playing = { button: read, stop };
+        audio.onended = audio.onerror = stop;
+        read.setAttribute('aria-pressed', 'true');
+        await audio.play().catch(error => { stop(); throw error; });
+      } catch (error) {
+        voiceStatus.textContent = error.message || 'Playback failed.';
+      } finally {
+        read.disabled = false;
       }
-      const speech = new SpeechSynthesisUtterance(text);
-      speech.lang = 'en';
-      speechSynthesis.speak(speech);
     };
     message.append(read);
   }
@@ -42,10 +172,22 @@ chatForm.addEventListener('submit', async event => {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, history: chatHistory.slice(-4) }),
     });
-    const { answer } = await response.json();
+    const { answer, evidence } = await response.json();
     if (!response.ok || !answer) throw new Error('Chat unavailable');
     chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
-    addMessage('answer', answer, true);
+    const message = addMessage('answer', answer, true, evidence);
+    const line = message.querySelector('p');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) line.textContent = answer;
+    else {
+      line.textContent = '';
+      const started = performance.now();
+      function type(now) {
+        const length = Math.min(answer.length, Math.ceil((now - started) * .28));
+        line.textContent = answer.slice(0, length);
+        if (length < answer.length) requestAnimationFrame(type);
+      }
+      requestAnimationFrame(type);
+    }
   } catch {
     addMessage('answer', 'I couldn’t answer that right now. Please try again.');
   } finally {
