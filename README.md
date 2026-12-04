@@ -29,6 +29,6 @@ Show the change in failed request counts alongside the change in error rate. Tha
 
 ## Trends and chat
 
-Use Daily for the two latest recorded days, Weekly for the latest two seven-day windows, or 30 days for the full daily trend. Open **View the numbers** for counts and dates. The line breaks where a service-day is missing.
+The opening cards compare the final day in the selected range with the preceding day. Select Latest day, Last 7 days, Last 30 days, or Custom dates for the trend and service table. The trend shows daily failures as a rate or daily request volume. A dashed line compares the preceding period when available. Open **View the numbers** for counts and dates. The chart leaves a gap wherever a selected service lacks data. The photographic sunrise poster appears before optional motion loads. Reduced motion and data saver use the still image.
 
 The chat can answer common usage questions using the same cleaned data without any API key. For broader questions and follow-ups, set `OPENAI_API_KEY` in the Vercel server environment or local shell. The optional `OPENAI_MODEL` overrides the default model. An enabled model receives the sample dataset, question, and recent conversation. Configure access and usage limits before enabling paid inference on a public deployment. Read-aloud uses the browser's speech synthesis when available.

@@ -10,6 +10,8 @@ const routes = new Map([
   ['/styles.css', ['text/css', readFileSync(join(__dirname, 'public/styles.css'))]],
   ['/app.js', ['text/javascript', readFileSync(join(__dirname, 'public/app.js'))]],
   ['/brief.js', ['text/javascript', readFileSync(join(__dirname, 'public/brief.js'))]],
+  ['/scene.js', ['text/javascript', readFileSync(join(__dirname, 'public/scene.js'))]],
+  ['/sunrise.jpg', ['image/jpeg', readFileSync(join(__dirname, 'public/sunrise.jpg'))]],
   ['/api/usage', ['application/json', JSON.stringify(dashboard)]],
 ]);
 
@@ -36,7 +38,7 @@ const server = http.createServer(async (request, response) => {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
     return;
   }
-  response.writeHead(200, { 'Content-Type': route[0] + '; charset=utf-8' });
+  response.writeHead(200, { 'Content-Type': route[0].startsWith('image/') ? route[0] : route[0] + '; charset=utf-8' });
   response.end(request.method === 'HEAD' ? undefined : route[1]);
 });
 

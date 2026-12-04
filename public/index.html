@@ -4,93 +4,57 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Morning Brief | Service operations</title>
+  <link rel="preload" as="image" href="/sunrise.jpg" fetchpriority="high">
   <link rel="stylesheet" href="/styles.css">
-  <script src="/brief.js" defer></script>
-  <script src="/app.js" defer></script>
+  <script src="/brief.js" defer></script><script src="/app.js" defer></script>
 </head>
 <body>
-  <header class="topbar"><div class="topbar-inner">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span> Morning Brief</a>
-    <span class="topbar-label">Service operations</span>
-  </div></header>
-  <main>
-    <header class="masthead">
-      <div>
-        <h1>Morning Brief</h1>
-      </div>
-      <p id="period" class="period"></p>
-    </header>
-    <p id="status" class="sr-only" role="status">Loading service usage…</p>
-    <div id="loading" aria-hidden="true">
-      <div class="signal skeleton-signal">
-        <div><span class="skeleton skeleton-label"></span><span class="skeleton skeleton-title"></span><span class="skeleton skeleton-button"></span></div>
-        <div class="comparison"><div><span class="skeleton skeleton-number"></span></div><div><span class="skeleton skeleton-number"></span></div></div>
-      </div>
-      <div class="overview">
-        <span class="skeleton skeleton-heading"></span>
-        <div class="metrics">
-          <div><span class="skeleton skeleton-label"></span><span class="skeleton skeleton-number"></span></div>
-          <div><span class="skeleton skeleton-label"></span><span class="skeleton skeleton-number"></span></div>
-          <div><span class="skeleton skeleton-label"></span><span class="skeleton skeleton-number"></span></div>
-        </div>
-        <div class="skeleton skeleton-table"></div>
-      </div>
+<header id="opening">
+  <div id="coast" aria-hidden="true"><img src="/sunrise.jpg" alt="" fetchpriority="high" id="poster"><canvas id="motion" hidden></canvas></div>
+  <nav class="wrap"><a class="brand" href="#opening"><span class="sun-mark" aria-hidden="true">☀</span> Morning Brief</a><div><a href="#trends">Trends</a><a href="#table-section">Services</a><a href="#chat-title">Ask a question</a></div></nav>
+  <div class="wrap opening-content">
+    <p class="date" id="today"></p>
+    <h1>Morning Brief<span>.</span></h1>
+    <p class="intro">Your service operations at a glance.</p>
+    <div class="metric-title"><span>Daily snapshot</span><span id="daily-date"></span></div>
+    <dl class="metrics" aria-live="polite">
+      <div><dt>Requests</dt><dd id="requests">—</dd><small id="requests-change"></small></div>
+      <div><dt>Successful requests</dt><dd id="success">—</dd><small id="success-change"></small></div>
+      <div><dt>Failed requests</dt><dd id="errors">—</dd><small id="errors-change"></small></div>
+      <div><dt>Failure rate</dt><dd id="rate">—</dd><small id="rate-change"></small></div>
+    </dl>
+  </div>
+</header>
+<main class="wrap">
+  <p id="status" role="status">Loading service usage…</p>
+  <div id="dashboard" hidden>
+    <section class="signal">
+      <div><p class="eyebrow"><span class="attention-dot"></span>Needs attention</p><h2 id="signal-title"></h2><p id="signal-detail"></p></div>
+      <div id="comparison" hidden><div><small id="prior-date"></small><strong id="prior-rate"></strong></div><span aria-hidden="true">→</span><div><small id="recent-date"></small><strong id="recent-rate"></strong></div></div>
+      <button id="inspect" hidden></button>
+    </section>
+    <div class="filters" aria-label="Dashboard filters">
+      <label>Reporting period<select id="window"><option value="1">Latest day</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="custom">Custom dates</option></select></label>
+      <div id="custom" hidden><label>From<input type="date" id="from"></label><label>Through<input type="date" id="through"></label></div>
+      <label>Service<select id="service"><option value="">All services</option></select></label>
+      <label>Weekly direction<select id="direction"><option value="">All directions</option><option value="up">Failure rate rising</option><option value="down">Failure rate falling</option><option value="gap">Incomplete comparison</option></select></label>
+      <button id="reset" hidden>Reset filters</button>
     </div>
-    <div id="dashboard" hidden>
-      <section class="signal" aria-labelledby="signal-title">
-        <div>
-          <p class="eyebrow">Weekly error rate</p>
-          <h2 id="signal-title"></h2>
-          <p id="signal-detail"></p>
-          <button id="inspect" type="button" hidden></button>
-        </div>
-        <div id="comparison" class="comparison" hidden>
-          <div><p id="prior-date"></p><strong id="prior-rate"></strong></div>
-          <div><p id="recent-date"></p><strong id="recent-rate"></strong></div>
-        </div>
-      </section>
-      <section class="overview" aria-labelledby="overview-title">
-        <div class="section-head">
-          <div>
-            <h2 id="overview-title">Usage overview</h2>
-            <p>Activity over 30 days</p>
-          </div>
-        </div>
-        <dl class="metrics" aria-live="polite">
-          <div><dt>Requests</dt><dd id="requests"></dd></div>
-          <div><dt>Failed requests</dt><dd id="errors"></dd></div>
-          <div><dt>Error rate</dt><dd id="rate"></dd></div>
-        </dl>
-        <section class="trend" aria-labelledby="trend-title">
-          <div class="section-head">
-            <div><h2 id="trend-title">Failure trend</h2><p id="trend-context"></p></div>
-            <div class="period-controls" role="group" aria-label="Trend period">
-              <button type="button" data-days="2" aria-pressed="false">Daily</button>
-              <button type="button" data-days="14" aria-pressed="true">Weekly</button>
-              <button type="button" data-days="30" aria-pressed="false">30 days</button>
-            </div>
-          </div>
-          <p id="trend-summary"></p>
-          <div id="trend-chart"></div>
-          <details><summary>View the numbers</summary><ul id="trend-values"></ul></details>
-        </section>
-        <div class="section-head table-head"><h2>Service data</h2>
-          <div class="filter">
-            <label for="service">Service</label>
-            <input id="service-search" type="search" aria-label="Find a service" placeholder="Find a service" autocomplete="off">
-            <select id="service"><option value="">All services</option></select>
-            <button id="reset" type="button" hidden>Clear filter</button>
-          </div>
-        </div>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Service usage table">
-          <table>
-            <caption class="sr-only">Usage and data coverage by service</caption>
-            <thead><tr><th scope="col">Service</th><th scope="col">Requests</th><th scope="col">Failed</th><th scope="col">Error rate</th><th scope="col">Weekly change</th><th scope="col">Days recorded</th></tr></thead>
-            <tbody id="services"></tbody>
-          </table>
-        </div>
-        <p class="data-note" id="data-note"></p>
-      </section>
+    <section class="trend panel" id="trends">
+      <div class="section-head"><div><p class="eyebrow" id="trend-context"></p><h2>Service trends</h2></div>
+        <div class="switch" aria-label="Chart measure"><button data-metric="rate" aria-pressed="true">Failure rate</button><button data-metric="requests" aria-pressed="false">Volume</button></div></div>
+      <p id="trend-summary"></p><div id="trend-chart"></div>
+      <details><summary>View the numbers</summary><ul id="trend-values"></ul></details>
+    </section>
+    <section class="panel" id="table-section">
+      <div class="section-head"><div><p class="eyebrow" id="period"></p><h2>Service data</h2></div>
+      <input id="service-search" type="search" aria-label="Find a service" placeholder="Find a service…" autocomplete="off"></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Service usage table"><table>
+      <caption class="sr-only">Recorded service usage. Select a column to sort.</caption><thead><tr>
+<th scope="col"><button data-sort="service">Service</button></th><th scope="col"><button data-sort="requests">Requests</button></th><th scope="col"><button data-sort="errors">Failed</button></th><th scope="col"><button data-sort="rate">Failure rate</button></th><th scope="col"><button data-sort="delta">Weekly change</button></th><th scope="col"><button data-sort="days">Days recorded</button></th>
+      </tr></thead><tbody id="services"></tbody></table></div>
+      <p id="data-note" class="data-note"></p>
+    </section>
       <section class="chat" aria-labelledby="chat-title">
         <h2 id="chat-title">Ask Morning Brief</h2>
         <p>Ask about requests, failures, or missing days in the October snapshot.</p>
@@ -100,7 +64,7 @@
           <div class="chat-entry"><input id="chat-question" required maxlength="600" placeholder="Which service had the most failures last week?"><button type="submit">Ask</button></div>
         </form>
       </section>
-    </div>
-  </main>
-</body>
-</html>
+
+  </div>
+</main>
+</body></html>
