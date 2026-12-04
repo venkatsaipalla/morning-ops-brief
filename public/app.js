@@ -20,7 +20,7 @@ const serviceNames = new Map([
 ]);
 const serviceName = id => serviceNames.get(id) ?? id.replace(/[-_]+/g, ' ').replace(/^./, letter => letter.toUpperCase());
 
-function showSignal({ signal, dates }) {
+function showSignal({ signal, dates, daily }) {
   if (!signal) {
     byId('signal-title').textContent = 'No increases in comparable services';
     byId('signal-detail').textContent = 'The comparison uses services with seven recorded days in each week.';
@@ -28,6 +28,12 @@ function showSignal({ signal, dates }) {
   }
   byId('signal-title').textContent = 'Investigate ' + serviceName(signal.service);
   byId('signal-detail').textContent = change(signal.change.delta) + ' in error rate, the largest rise among services with complete data in both weeks.';
+  const recentRequests = daily.filter(day => dates.recent.includes(day.date))
+      .flatMap(day => day.services).filter(row => row.service === signal.service)
+      .reduce((sum, row) => sum + row.requests, 0);
+  byId('signal-detail').textContent += ' At this week’s traffic, that means about ' +
+    number.format(Math.round(recentRequests * signal.change.delta)) +
+    ' more failures than expected at the previous week’s rate.';
   byId('prior-date').textContent = range(dates.previous[0], dates.previous.at(-1));
   byId('recent-date').textContent = range(dates.recent[0], dates.recent.at(-1));
   byId('prior-rate').textContent = rate(signal.change.prior);
@@ -49,13 +55,15 @@ function showSignal({ signal, dates }) {
 function render(data) {
   const selected = data.services.find(row => row.service === filter.value);
   const metrics = selected ?? data.totals;
-  reset.hidden = !selected;
+  reset.hidden = !selected && !byId('service-search').value;
   renderTrend(data, filter.value);
   byId('requests').textContent = number.format(metrics.requests);
   byId('errors').textContent = number.format(metrics.errors);
   byId('rate').textContent = rate(metrics.rate);
   const rows = selected ? [selected] : [...data.services].sort((a, b) => b.errors - a.errors);
-  byId('services').replaceChildren(...rows.map(row => {
+  const matches = new Set(Array.from(filter.options, option => option.value));
+  const visible = rows.filter(row => matches.has(row.service));
+  byId('services').replaceChildren(...visible.map(row => {
     const tr = document.createElement('tr');
     const heading = document.createElement('th');
     heading.scope = 'row';
@@ -87,6 +95,11 @@ function render(data) {
     });
     return tr;
   }));
+  if (!visible.length) {
+    const cell = byId('services').insertRow().insertCell();
+    cell.colSpan = 6;
+    cell.textContent = 'No services match your search.';
+  }
 }
 
 async function loadDashboard() {
