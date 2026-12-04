@@ -66,7 +66,15 @@ function buildDashboard(source) {
   });
   const signal = summary.filter(row => row.change?.delta > 0)
     .sort((a, b) => b.change.delta - a.change.delta)[0] ?? null;
+  const daily = daysEndingAt(lastDate, expectedDays).map(date => ({
+    date,
+    services: services.flatMap(service => {
+      const records = rows.filter(row => row.date === date && row.service === service);
+      return records.length ? [{ service, ...totals(records) }] : [];
+    }),
+  }));
   return {
+    daily,
     dates: { firstDate, lastDate, expectedDays, previous, recent },
     totals: totals(rows), services: summary, signal, quality,
   };

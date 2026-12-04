@@ -26,3 +26,9 @@ Run `node --test` to verify duplicate and conflict handling, the search callout,
 ## What I would change
 
 Show the change in failed request counts alongside the change in error rate. That would help the lead judge the impact of a rise on services with very different traffic volumes.
+
+## Trends and chat
+
+Use Daily for the two latest recorded days, Weekly for the latest two seven-day windows, or 30 days for the full daily trend. Open **View the numbers** for counts and dates. The line breaks where a service-day is missing.
+
+The chat can answer common usage questions using the same cleaned data without any API key. For broader questions and follow-ups, set `OPENAI_API_KEY` in the Vercel server environment or local shell. The optional `OPENAI_MODEL` overrides the default model. An enabled model receives the sample dataset, question, and recent conversation. Configure access and usage limits before enabling paid inference on a public deployment. Read-aloud uses the browser's speech synthesis when available.

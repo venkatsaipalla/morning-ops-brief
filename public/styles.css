@@ -156,3 +156,33 @@ tbody th { background: inherit; font-weight: 500; }
   }
   @keyframes loading-shade { to { background-position: -65% 0; } }
 }
+
+:root { background: #f5f7fa; }
+.brand-mark { border: 0; background: #e9a13b; box-shadow: 0 0 0 3px #ffe8bc; }
+.signal { background: radial-gradient(ellipse at right top, #ffebc7, transparent 64%), linear-gradient(135deg, #fff 28%, #eaf3ff); }
+.eyebrow, .comparison div + div strong { color: #86520e; }
+.increase, .caution { color: #744601; background: #fff1ce; }
+.decrease { color: #0056a8; background: #e8f2ff; }
+.trend, .chat { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: clamp(1rem, 3vw, 1.5rem); margin: 1.2rem 0; }
+.trend h2, .chat h2, .table-head h2 { font-size: 1.4rem; }
+.trend .section-head p, .chat > p, #trend-summary { color: var(--muted); margin-top: .5rem; }
+.period-controls { display: flex; gap: .25rem; border-radius: 999px; background: #f0f3f8; padding: .25rem; }
+.period-controls button, .chat button { min-height: 40px; border: 0; border-radius: 999px; padding: .5rem .85rem; background: transparent; color: #004caa; }
+.period-controls button[aria-pressed="true"], .chat button[type="submit"] { background: var(--blue); color: #fff; }
+.chat button:disabled { opacity: .6; cursor: wait; }
+#trend-chart svg { width: 100%; max-height: 215px; display: block; }
+.chart-grid { fill: none; stroke: var(--line); }
+.chart-line { stroke: var(--blue); fill: var(--blue); animation: trend-in .25s ease-out; }
+.chart-line path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes trend-in { from { opacity: .25; } }
+.trend summary { cursor: pointer; color: #004caa; }
+#trend-values { max-height: 12rem; overflow-y: auto; line-height: 1.65; }
+.table-head { margin: 1.4rem 0 .7rem; }
+.filter input, .chat input { font: inherit; min-height: 44px; border: 1px solid #cbccd3; border-radius: 12px; padding: .55rem .75rem; }
+.filter input { width: min(11rem, 100%); }
+.chat form { margin-top: .85rem; }
+.chat-entry { display: flex; gap: .55rem; margin-top: .35rem; }
+.chat input { flex: 1; min-width: 0; }
+.chat-message { margin: .65rem 0; padding: .75rem .9rem; border-radius: 12px; background: #edf4ff; line-height: 1.5; }
+.chat-message.question { background: #f2f3f6; }
+.chat-message p { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -37,6 +37,9 @@ function showSignal({ signal, dates }) {
   inspect.textContent = 'View ' + serviceName(signal.service);
   inspect.hidden = false;
   inspect.addEventListener('click', () => {
+    const search = byId('service-search');
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
     filter.value = signal.service;
     filter.dispatchEvent(new Event('change'));
     filter.focus();
@@ -47,6 +50,7 @@ function render(data) {
   const selected = data.services.find(row => row.service === filter.value);
   const metrics = selected ?? data.totals;
   reset.hidden = !selected;
+  renderTrend(data, filter.value);
   byId('requests').textContent = number.format(metrics.requests);
   byId('errors').textContent = number.format(metrics.errors);
   byId('rate').textContent = rate(metrics.rate);
@@ -93,10 +97,42 @@ async function loadDashboard() {
     const { dates, quality } = data;
     byId('period').textContent = range(dates.firstDate, dates.lastDate) + ', ' + dates.lastDate.slice(0, 4);
     const options = [...data.services].sort((a, b) => serviceName(a.service).localeCompare(serviceName(b.service)));
-    for (const row of options) filter.add(new Option(serviceName(row.service), row.service));
+    const search = byId('service-search');
+    const aliases = { 'auth-api': 'login authentication sign in', 'web-gateway': 'gateway web', 'payments-api': 'payment checkout' };
+    function renderOptions() {
+      const previous = filter.value;
+      const query = search.value.trim().toLowerCase();
+      const matching = options.filter(({ service }) =>
+        [serviceName(service), aliases[service] ?? ''].join(' ').toLowerCase().includes(query)
+      );
+      filter.replaceChildren(new Option('All services', ''), ...matching.map(({ service }) => new Option(serviceName(service), service)));
+      if (query && !matching.length) filter.add(new Option('No matching services', '', false, false));
+      filter.value = matching.some(row => row.service === previous) ? previous : '';
+    }
+    renderOptions();
+    search.addEventListener('input', () => {
+      renderOptions();
+      render(data);
+    });
+    search.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && filter.options[1]?.value) {
+        filter.selectedIndex = 1;
+        render(data);
+        filter.focus();
+      }
+    });
+    for (const button of document.querySelectorAll('[data-days]')) {
+      button.addEventListener('click', () => {
+        document.querySelector('[data-days][aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-pressed', 'true');
+        renderTrend(data, filter.value);
+      });
+    }
     showSignal(data);
     filter.addEventListener('change', () => render(data));
     reset.addEventListener('click', () => {
+      search.value = '';
+      renderOptions();
       filter.value = '';
       render(data);
       filter.focus();

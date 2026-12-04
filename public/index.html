@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Morning Brief | Service operations</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/brief.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -54,17 +55,33 @@
             <h2 id="overview-title">Usage overview</h2>
             <p>Activity over 30 days</p>
           </div>
-          <div class="filter">
-            <label for="service">Service</label>
-            <select id="service"><option value="">All services</option></select>
-            <button id="reset" type="button" hidden>Clear filter</button>
-          </div>
         </div>
         <dl class="metrics" aria-live="polite">
           <div><dt>Requests</dt><dd id="requests"></dd></div>
           <div><dt>Failed requests</dt><dd id="errors"></dd></div>
           <div><dt>Error rate</dt><dd id="rate"></dd></div>
         </dl>
+        <section class="trend" aria-labelledby="trend-title">
+          <div class="section-head">
+            <div><h2 id="trend-title">Failure trend</h2><p id="trend-context"></p></div>
+            <div class="period-controls" role="group" aria-label="Trend period">
+              <button type="button" data-days="2" aria-pressed="false">Daily</button>
+              <button type="button" data-days="14" aria-pressed="true">Weekly</button>
+              <button type="button" data-days="30" aria-pressed="false">30 days</button>
+            </div>
+          </div>
+          <p id="trend-summary"></p>
+          <div id="trend-chart"></div>
+          <details><summary>View the numbers</summary><ul id="trend-values"></ul></details>
+        </section>
+        <div class="section-head table-head"><h2>Service data</h2>
+          <div class="filter">
+            <label for="service">Service</label>
+            <input id="service-search" type="search" aria-label="Find a service" placeholder="Find a service" autocomplete="off">
+            <select id="service"><option value="">All services</option></select>
+            <button id="reset" type="button" hidden>Clear filter</button>
+          </div>
+        </div>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Service usage table">
           <table>
             <caption class="sr-only">Usage and data coverage by service</caption>
@@ -73,6 +90,15 @@
           </table>
         </div>
         <p class="data-note" id="data-note"></p>
+      </section>
+      <section class="chat" aria-labelledby="chat-title">
+        <h2 id="chat-title">Ask Morning Brief</h2>
+        <p>Ask about requests, failures, or missing days in the October snapshot.</p>
+        <div id="chat-log" role="log" aria-label="Conversation"></div>
+        <form id="chat-form">
+          <label for="chat-question">Your question</label>
+          <div class="chat-entry"><input id="chat-question" required maxlength="600" placeholder="Which service had the most failures last week?"><button type="submit">Ask</button></div>
+        </form>
       </section>
     </div>
   </main>
