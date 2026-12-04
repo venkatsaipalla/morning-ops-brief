@@ -111,9 +111,10 @@ th, td { font-weight: 400; text-align: right; padding: .75rem 1rem; white-space:
 thead { background: #fafafa; color: var(--muted); font-size: .875rem; }
 tbody tr { border-top: 1px solid var(--line); }
 tbody tr:hover { background: #f8faff; }
-th:first-child { text-align: left; position: sticky; left: 0; background: inherit; }
+th:first-child { text-align: left; position: sticky; left: 0; z-index: 1; }
+thead th:first-child { background: #fafafa; }
 tbody tr { background: #fff; }
-tbody th { font-weight: 500; }
+tbody th { background: inherit; font-weight: 500; }
 .badge { display: inline-block; padding: .25rem .55rem; border-radius: 999px; font-size: .8125rem; font-weight: 500; }
 .increase { color: #a0261a; background: #fce9e6; }
 .decrease { color: #176340; background: #e1f3e9; }
