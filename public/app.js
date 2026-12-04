@@ -8,6 +8,17 @@ const rate = value => value === null ? 'Unavailable' : percent.format(value);
 const change = value => (value > 0 ? '+' : '') + (value * 100).toFixed(2) + ' pp';
 const filter = byId('service');
 const reset = byId('reset');
+const serviceNames = new Map([
+  ['auth-api', 'Sign-in'],
+  ['ledger', 'Transaction records'],
+  ['media-resize', 'Image resizing'],
+  ['notifications', 'Notifications'],
+  ['payments-api', 'Payments'],
+  ['reports', 'Reports'],
+  ['search', 'Search'],
+  ['web-gateway', 'Website traffic'],
+]);
+const serviceName = id => serviceNames.get(id) ?? id.replace(/[-_]+/g, ' ').replace(/^./, letter => letter.toUpperCase());
 
 function showSignal({ signal, dates }) {
   if (!signal) {
@@ -15,7 +26,7 @@ function showSignal({ signal, dates }) {
     byId('signal-detail').textContent = 'The comparison uses services with seven recorded days in each week.';
     return;
   }
-  byId('signal-title').textContent = 'Investigate ' + signal.service;
+  byId('signal-title').textContent = 'Investigate ' + serviceName(signal.service);
   byId('signal-detail').textContent = change(signal.change.delta) + ' in error rate, the largest rise among services with complete data in both weeks.';
   byId('prior-date').textContent = range(dates.previous[0], dates.previous.at(-1));
   byId('recent-date').textContent = range(dates.recent[0], dates.recent.at(-1));
@@ -23,7 +34,7 @@ function showSignal({ signal, dates }) {
   byId('recent-rate').textContent = rate(signal.change.current);
   byId('comparison').hidden = false;
   const inspect = byId('inspect');
-  inspect.textContent = 'View ' + signal.service;
+  inspect.textContent = 'View ' + serviceName(signal.service);
   inspect.hidden = false;
   inspect.addEventListener('click', () => {
     filter.value = signal.service;
@@ -44,7 +55,7 @@ function render(data) {
     const tr = document.createElement('tr');
     const heading = document.createElement('th');
     heading.scope = 'row';
-    heading.textContent = row.service;
+    heading.textContent = serviceName(row.service);
     tr.append(heading);
     const values = [
       number.format(row.requests), number.format(row.errors), rate(row.rate),
@@ -81,7 +92,8 @@ async function loadDashboard() {
     const data = await response.json();
     const { dates, quality } = data;
     byId('period').textContent = range(dates.firstDate, dates.lastDate) + ', ' + dates.lastDate.slice(0, 4);
-    for (const row of data.services) filter.add(new Option(row.service, row.service));
+    const options = [...data.services].sort((a, b) => serviceName(a.service).localeCompare(serviceName(b.service)));
+    for (const row of options) filter.add(new Option(serviceName(row.service), row.service));
     showSignal(data);
     filter.addEventListener('change', () => render(data));
     reset.addEventListener('click', () => {
@@ -90,18 +102,22 @@ async function loadDashboard() {
       filter.focus();
     });
     render(data);
-    const gaps = data.services.filter(row => row.days < dates.expectedDays).map(row => row.service);
+    const gaps = data.services.filter(row => row.days < dates.expectedDays).map(row => serviceName(row.service));
     const notes = [
       quality.duplicates > 0 && 'Duplicates removed: ' + quality.duplicates + '.',
       quality.conflicts.length > 0 && 'Conflicting groups excluded: ' + quality.conflicts.length + '.',
-      gaps.length > 0 && 'Missing days: ' + gaps.join(', ') + '.',
+      gaps.length > 0 && 'Some days are missing for ' + new Intl.ListFormat('en').format(gaps) + '.',
     ].filter(Boolean);
     byId('data-note').textContent = notes.join(' ');
-    byId('status').hidden = true;
+    byId('status').textContent = 'Service usage loaded.';
     byId('dashboard').hidden = false;
   } catch (error) {
-    byId('status').textContent = 'Service usage could not load. Refresh the page to try again.';
+    const status = byId('status');
+    status.classList.remove('sr-only');
+    status.textContent = 'Service usage could not load. Refresh the page to try again.';
     console.error(error);
+  } finally {
+    byId('loading').hidden = true;
   }
 }
 
